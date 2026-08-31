@@ -1,0 +1,56 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: muntibenta_db
+    environment:
+      POSTGRES_USER: muntibenta_user
+      POSTGRES_PASSWORD: muntibenta_password
+      POSTGRES_DB: muntibenta_db
+    ports:
+      - '5432:5432'
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - muntibenta_network
+
+  backend:
+    build:
+      context: .
+      dockerfile: apps/backend/Dockerfile
+    container_name: muntibenta_backend
+    environment:
+      NODE_ENV: development
+      DATABASE_URL: postgresql://muntibenta_user:muntibenta_password@postgres:5432/muntibenta_db
+      JWT_SECRET: your_jwt_secret_key_here
+      SESSION_SECRET: your_session_secret_key_here
+    ports:
+      - '3001:3001'
+    depends_on:
+      - postgres
+    networks:
+      - muntibenta_network
+    volumes:
+      - ./apps/backend:/app
+
+  frontend:
+    build:
+      context: .
+      dockerfile: apps/frontend/Dockerfile
+    container_name: muntibenta_frontend
+    ports:
+      - '3000:3000'
+    depends_on:
+      - backend
+    networks:
+      - muntibenta_network
+    volumes:
+      - ./apps/frontend:/app
+
+volumes:
+  postgres_data:
+
+networks:
+  muntibenta_network:
+    driver: bridge
